@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+      xmlns:ace="http://www.icefaces.org/icefaces/components">
+<h:head>
+    <title>Reports - Task Manager</title>
+    <h:outputStylesheet library="icefaces.ace" name="themes/sam/theme.css"/>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; }
+        .header { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            padding: 1rem 2rem; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        .header h1 { margin: 0; }
+        .user-info { font-size: 0.9em; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 1rem; }
+        .section { 
+            background: white; 
+            padding: 1.5rem; 
+            margin-bottom: 2rem; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+        }
+        .stats-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 1rem; 
+        }
+        .stat-card { 
+            background: #f8f9fa; 
+            padding: 1rem; 
+            border-radius: 6px; 
+            text-align: center; 
+        }
+        .stat-value { 
+            font-size: 2rem; 
+            font-weight: bold; 
+            color: #667eea; 
+        }
+        .btn { 
+            padding: 0.5rem 1rem; 
+            background: #667eea; 
+            color: white; 
+            text-decoration: none; 
+            border-radius: 4px; 
+            display: inline-block; 
+            margin-top: 1rem; 
+        }
+        .btn:hover { background: #5a6fd8; }
+        .priority-HIGH { color: orange; font-weight: bold; }
+        .priority-CRITICAL { color: red; font-weight: bold; }
+        .priority-MEDIUM { color: blue; }
+        .priority-LOW { color: green; }
+    </style>
+</h:head>
+<h:body>
+    <f:metadata>
+        <f:viewAction action="#{taskBean.initializeData}" />
+    </f:metadata>
+
+    <div class="header">
+        <h1>📊 Task Reports</h1>
+        <div class="user-info">
+            <span>Welcome, #{authBean.currentUser.fullName}</span>
+            <h:form style="display: inline; margin-left: 1rem;">
+                <ace:pushButton value="Logout" action="#{authBean.logout}" immediate="true"/>
+            </h:form>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="section">
+            <h2>Task Statistics</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">#{taskBean.taskCount}</div>
+                    <div>Total Tasks</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">#{taskBean.completedTaskCount}</div>
+                    <div>Completed Tasks</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">#{taskBean.pendingTaskCount}</div>
+                    <div>Pending Tasks</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">#{taskBean.overdueTaskCount}</div>
+                    <div>Overdue Tasks</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Task Completion Rate</h2>
+            <p>
+                <strong>#{taskBean.completionPercentage}%</strong> of tasks have been completed.
+            </p>
+            <div style="background: #e9ecef; height: 20px; border-radius: 10px; overflow: hidden;">
+                <div style="background: linear-gradient(90deg, #28a745, #20c997); height: 100%; width: #{taskBean.completionPercentage}%; transition: width 0.3s ease;"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Priority Distribution</h2>
+            <h:form>
+                <ace:dataTable value="#{taskBean.priorityStats}" var="stat" styleClass="table">
+                    <ace:column headerText="Priority">
+                        <h:outputText value="#{stat.priority}" styleClass="priority-#{stat.priority}"/>
+                    </ace:column>
+                    <ace:column headerText="Count">
+                        <h:outputText value="#{stat.count}"/>
+                    </ace:column>
+                    <ace:column headerText="Percentage">
+                        <h:outputText value="#{stat.percentage}%"/>
+                    </ace:column>
+                </ace:dataTable>
+            </h:form>
+        </div>
+
+        <div class="section">
+            <h2>Recent Activity</h2>
+            <h:form>
+                <ace:dataTable value="#{taskBean.recentTasks}" var="task" rows="10" paginator="true">
+                    <ace:column headerText="Title">
+                        <h:outputText value="#{task.title}"/>
+                    </ace:column>
+                    <ace:column headerText="Status">
+                        <h:outputText value="#{task.completed ? 'Completed' : 'Pending'}"/>
+                    </ace:column>
+                    <ace:column headerText="Priority">
+                        <h:outputText value="#{task.priority}" styleClass="priority-#{task.priority}"/>
+                    </ace:column>
+                    <ace:column headerText="Last Updated">
+                        <h:outputText value="#{task.updatedDate}">
+                            <f:convertDateTime pattern="yyyy-MM-dd HH:mm"/>
+                        </h:outputText>
+                    </ace:column>
+                </ace:dataTable>
+            </h:form>
+        </div>
+
+        <div class="section">
+            <h2>Navigation</h2>
+            <h:link outcome="/dashboard.xhtml" value="Back to Dashboard" styleClass="btn"/>
+            <h:link outcome="/tasks.xhtml" value="Task Management" styleClass="btn" style="margin-left: 1rem;"/>
+        </div>
+    </div>
+</h:body>
+</html>

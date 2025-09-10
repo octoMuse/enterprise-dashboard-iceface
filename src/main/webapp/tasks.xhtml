@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+      xmlns:ace="http://www.icefaces.org/icefaces/components">
+<h:head>
+    <title>Task Management</title>
+    <h:outputStylesheet library="icefaces.ace" name="themes/sam/theme.css"/>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; }
+        .header { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            padding: 1rem 2rem; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        .header h1 { margin: 0; }
+        .user-info { font-size: 0.9em; }
+        .container { max-width: 1400px; margin: 20px auto; padding: 0 1rem; }
+        .form-section { 
+            background: white; 
+            padding: 1.5rem; 
+            margin-bottom: 2rem; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+        }
+        .form-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 1rem; 
+            align-items: end; 
+        }
+        .form-group label { 
+            display: block; 
+            margin-bottom: 0.5rem; 
+            font-weight: bold; 
+        }
+        .priority-HIGH { color: orange; font-weight: bold; }
+        .priority-CRITICAL { color: red; font-weight: bold; }
+        .priority-MEDIUM { color: blue; }
+        .priority-LOW { color: gray; }
+        .task-table { 
+            background: white; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+        }
+        .overdue-row { background-color: #ffebee !important; }
+        .completed-row { background-color: #e8f5e8 !important; }
+        .navigation { margin-bottom: 1rem; }
+        .navigation a { 
+            margin-right: 1rem; 
+            padding: 0.5rem 1rem; 
+            background: #007bff; 
+            color: white; 
+            text-decoration: none; 
+            border-radius: 4px; 
+        }
+    </style>
+</h:head>
+<h:body>
+    <f:event type="preRenderView" listener="#{authBean.checkAuthentication}"/>
+    
+    <div class="header">
+        <h1>Task Management</h1>
+        <div class="user-info">
+            #{authBean.currentUser.fullName} (#{authBean.currentUser.role})
+            <h:form style="display: inline; margin-left: 1rem;">
+                <h:commandLink value="Dashboard" action="/dashboard.xhtml?faces-redirect=true" 
+                             style="color: white; text-decoration: underline; margin-right: 1rem;"/>
+                <h:commandLink value="Logout" action="#{authBean.logout}" 
+                             style="color: white; text-decoration: underline;"/>
+            </h:form>
+        </div>
+    </div>
+
+    <h:form id="form">
+        <div class="container">
+            <div class="navigation">
+                <h:link outcome="/dashboard.xhtml" value="← Back to Dashboard"/>
+            </div>
+            
+            <div class="form-section">
+                <h2>Add New Task</h2>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <h:outputLabel for="title" value="Title *"/>
+                        <h:inputText id="title" value="#{taskBean.newTask.title}" required="true" 
+                                   requiredMessage="Title is required" styleClass="form-control"/>
+                    </div>
+                    <div class="form-group">
+                        <h:outputLabel for="priority" value="Priority"/>
+                        <h:selectOneMenu id="priority" value="#{taskBean.newTask.priority}" styleClass="form-control">
+                            <f:selectItem itemLabel="Low" itemValue="LOW"/>
+                            <f:selectItem itemLabel="Medium" itemValue="MEDIUM"/>
+                            <f:selectItem itemLabel="High" itemValue="HIGH"/>
+                            <f:selectItem itemLabel="Critical" itemValue="CRITICAL"/>
+                        </h:selectOneMenu>
+                    </div>
+                    <div class="form-group">
+                        <h:outputLabel for="due" value="Due Date"/>
+                        <ace:dateTimeEntry id="due" value="#{taskBean.newTask.dueDate}" 
+                                         pattern="yyyy-MM-dd" renderAsPopup="true" styleClass="form-control"/>
+                    </div>
+                    <div class="form-group">
+                        <h:outputLabel for="assignedTo" value="Assign To"/>
+                        <h:selectOneMenu id="assignedTo" value="#{taskBean.selectedUserId}" 
+                                       styleClass="form-control">
+                            <f:selectItem itemLabel="-- Select User --" itemValue=""/>
+                            <f:selectItems value="#{taskBean.availableUsers}" var="user" 
+                                         itemLabel="#{user.fullName}" itemValue="#{user.id}"/>
+                        </h:selectOneMenu>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: 1rem;">
+                    <h:outputLabel for="desc" value="Description"/>
+                    <h:inputTextarea id="desc" value="#{taskBean.newTask.description}" 
+                                   cols="60" rows="3" styleClass="form-control"/>
+                </div>
+                <ace:pushButton value="Add Task" actionListener="#{taskBean.addTask}" 
+                              update=":form:tasksTable :form:addMessages" 
+                              styleClass="btn btn-primary" style="margin-top: 1rem;"/>
+                <h:messages id="addMessages"/>
+            </div>
+
+            <div class="form-section">
+                <h2>Task List</h2>
+                <ace:dataTable id="tasksTable" value="#{taskBean.tasks}" var="t" paginator="true" 
+                             rows="10" resizableColumns="true" selectionMode="single" 
+                             selection="#{taskBean.selected}" rowKey="#{t.id}" 
+                             styleClass="task-table" rowStyleClass="#{t.overdue ? 'overdue-row' : (t.completed ? 'completed-row' : '')}">
+                    
+                    <ace:column headerText="Status" style="width:80px;text-align:center;">
+                        <h:outputText value="#{t.completed ? '✓' : (t.overdue ? '⚠' : '○')}"/>
+                    </ace:column>
+                    
+                    <ace:column headerText="Title" style="width:200px;">
+                        <h:inputText id="title_#{t.id}" value="#{t.title}" size="25"/>
+                    </ace:column>
+                    
+                    <ace:column headerText="Priority" style="width:100px;">
+                        <h:selectOneMenu id="priority_#{t.id}" value="#{t.priority}" styleClass="priority-#{t.priority}">
+                            <f:selectItem itemLabel="Low" itemValue="LOW"/>
+                            <f:selectItem itemLabel="Medium" itemValue="MEDIUM"/>
+                            <f:selectItem itemLabel="High" itemValue="HIGH"/>
+                            <f:selectItem itemLabel="Critical" itemValue="CRITICAL"/>
+                        </h:selectOneMenu>
+                    </ace:column>
+                    
+                    <ace:column headerText="Due Date" style="width:140px;">
+                        <ace:dateTimeEntry id="dueDate_#{t.id}" value="#{t.dueDate}" pattern="yyyy-MM-dd"/>
+                    </ace:column>
+                    
+                    <ace:column headerText="Assigned To" style="width:150px;">
+                        <h:outputText value="#{t.assignedTo != null ? t.assignedTo.fullName : 'Unassigned'}" 
+                                    styleClass="#{t.assignedTo != null ? 'assigned-user' : 'unassigned-user'}"/>
+                    </ace:column>
+                    
+                    <ace:column headerText="Description">
+                        <h:inputTextarea id="description_#{t.id}" value="#{t.description}" rows="2" cols="30"/>
+                    </ace:column>
+                    
+                    <ace:column headerText="Actions" style="width:220px; text-align:center;">
+                        <h:commandButton value="Save" styleClass="btn btn-sm">
+                            <f:ajax execute="title_#{t.id} priority_#{t.id} dueDate_#{t.id} description_#{t.id}" 
+                                   render=":form:tasksTable :form:deleteMessages" 
+                                   listener="#{taskBean.saveTaskFromUI}"/>
+                            <f:param name="taskId" value="#{t.id}"/>
+                        </h:commandButton>
+                        <h:commandButton value="Toggle" action="#{taskBean.toggleTask(t)}" 
+                                      styleClass="btn btn-sm">
+                            <f:ajax execute="@this" render=":form:tasksTable"/>
+                        </h:commandButton>
+                        <h:commandButton value="Delete" actionListener="#{taskBean.deleteSelected}" 
+                                      styleClass="btn btn-sm btn-danger">
+                            <f:setPropertyActionListener target="#{taskBean.selected}" value="#{t}"/>
+                            <f:ajax execute="@this" render=":form:tasksTable :form:deleteMessages"/>
+                        </h:commandButton>
+                    </ace:column>
+                </ace:dataTable>
+                
+                <h:messages id="deleteMessages" style="margin-top: 1rem;"/>
+                
+                <p style="margin-top: 1rem; color: #666; font-size: 0.9em;">
+                    ⚠ = Overdue | ✓ = Completed | ○ = Pending
+                </p>
+            </div>
+        </div>
+    </h:form>
+</h:body>
+</html>

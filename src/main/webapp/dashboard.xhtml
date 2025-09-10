@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+      xmlns:ace="http://www.icefaces.org/icefaces/components">
+<h:head>
+    <title>Task Manager - Dashboard</title>
+    <h:outputStylesheet library="icefaces.ace" name="themes/sam/theme.css"/>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; }
+        .header { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            padding: 1rem 2rem; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        .header h1 { margin: 0; }
+        .user-info { font-size: 0.9em; }
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+        .dashboard-stats { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 1rem; 
+            margin-bottom: 2rem; 
+        }
+        .stat-card { 
+            background: white; 
+            padding: 1.5rem; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+            text-align: center; 
+        }
+        .stat-number { font-size: 2rem; font-weight: bold; margin-bottom: 0.5rem; }
+        .stat-label { color: #666; }
+        .navigation { 
+            display: flex; 
+            gap: 1rem; 
+            margin-bottom: 2rem; 
+        }
+        .nav-card { 
+            background: white; 
+            padding: 1.5rem; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+            text-align: center; 
+            flex: 1; 
+        }
+        .overdue { color: #dc3545; }
+        .completed { color: #28a745; }
+        .pending { color: #007bff; }
+    </style>
+</h:head>
+<h:body>
+    <f:event type="preRenderView" listener="#{authBean.checkAuthentication}"/>
+    
+    <div class="header">
+        <h1>Enterprise Task Manager</h1>
+        <div class="user-info">
+            Welcome, #{authBean.currentUser.fullName} (#{authBean.currentUser.role})
+            <h:form style="display: inline; margin-left: 1rem;">
+                <h:commandLink value="Logout" action="#{authBean.logout}" 
+                             style="color: white; text-decoration: underline;"/>
+            </h:form>
+        </div>
+    </div>
+    
+    <div class="container">
+        <h2>Dashboard</h2>
+        
+        <div class="dashboard-stats">
+            <div class="stat-card">
+                <div class="stat-number pending">#{taskBean.taskCount}</div>
+                <div class="stat-label">Total Tasks</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number completed">#{taskBean.completedTaskCount}</div>
+                <div class="stat-label">Completed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number overdue">#{taskBean.overdueTaskCount}</div>
+                <div class="stat-label">Overdue</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">#{taskBean.taskCount - taskBean.completedTaskCount}</div>
+                <div class="stat-label">Pending</div>
+            </div>
+        </div>
+        
+        <div class="navigation">
+            <div class="nav-card">
+                <h3>Task Management</h3>
+                <p>Create, edit, and manage tasks with priorities and assignments</p>
+                <h:link outcome="/tasks.xhtml" value="Manage Tasks" styleClass="btn btn-primary"/>
+            </div>
+            <div class="nav-card">
+                <h3>Reports</h3>
+                <p>View task progress reports and analytics</p>
+                <h:link outcome="/reports.xhtml" value="View Reports" styleClass="btn btn-primary"/>
+            </div>
+            <div class="nav-card" rendered="#{authBean.admin}">
+                <h3>User Management</h3>
+                <p>Manage user accounts and permissions</p>
+                <h:link outcome="/users.xhtml" value="Manage Users" styleClass="btn btn-primary"/>
+            </div>
+        </div>
+        
+        <h3>Recent Overdue Tasks</h3>
+        <h:form>
+            <ace:dataTable value="#{taskBean.overdueTasks}" var="task" rows="5" paginator="true">
+                <ace:column headerText="Title">
+                    <h:outputText value="#{task.title}"/>
+                </ace:column>
+                <ace:column headerText="Priority">
+                    <h:outputText value="#{task.priority}" styleClass="priority-#{task.priority}"/>
+                </ace:column>
+                <ace:column headerText="Due Date">
+                    <h:outputText value="#{task.dueDate}">
+                        <f:convertDateTime pattern="yyyy-MM-dd"/>
+                    </h:outputText>
+                </ace:column>
+                <ace:column headerText="Assigned To">
+                    <h:outputText value="#{task.assignedTo.fullName}"/>
+                </ace:column>
+            </ace:dataTable>
+        </h:form>
+    </div>
+</h:body>
+</html>

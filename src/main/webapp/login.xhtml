@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ace="http://www.icefaces.org/icefaces/components">
+<h:head>
+    <title>Task Manager - Login</title>
+    <h:outputStylesheet library="icefaces.ace" name="themes/sam/theme.css"/>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0; 
+            height: 100vh; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+        .login-container { 
+            background: white; 
+            padding: 2rem; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+            min-width: 400px;
+        }
+        .login-header { 
+            text-align: center; 
+            margin-bottom: 2rem; 
+            color: #333; 
+        }
+        .form-group { 
+            margin-bottom: 1rem; 
+        }
+        .form-group label { 
+            display: block; 
+            margin-bottom: 0.5rem; 
+            font-weight: bold; 
+        }
+        .btn-login { 
+            width: 100%; 
+            margin-top: 1rem; 
+        }
+
+    </style>
+</h:head>
+<h:body>
+    <div class="login-container">
+        <div class="login-header">
+            <h1>Enterprise Task Manager</h1>
+        </div>
+        
+        <h:form id="loginForm">
+            <h:messages globalOnly="true" styleClass="messages"/>
+            
+            <div class="form-group">
+                <h:outputLabel for="username" value="Username:"/>
+                <h:inputText id="username" value="#{authBean.username}" required="true" 
+                           requiredMessage="Username is required" styleClass="form-control"/>
+            </div>
+            
+            <div class="form-group">
+                <h:outputLabel for="password" value="Password:"/>
+                <h:inputSecret id="password" value="#{authBean.password}" required="true" 
+                             requiredMessage="Password is required" styleClass="form-control"/>
+            </div>
+            
+            <ace:pushButton value="Login" action="#{authBean.login}" 
+                          styleClass="btn-login" update=":loginForm"/>
+        </h:form>
+        
+
+    </div>
+    
+    <f:event type="preRenderView" listener="#{taskBean.initializeData}"/>
+</h:body>
+</html>
